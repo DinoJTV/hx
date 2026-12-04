@@ -207,7 +207,11 @@ function loop() {
   const rel = j => [f(world[j].x - mid.x), f(world[j].y - mid.y), f(world[j].z - mid.z)];
   const lOk = (img[15].visibility ?? 1) > 0.5 ? 1 : 0;
   const rOk = (img[16].visibility ?? 1) > 0.5 ? 1 : 0;
-  conn.send([...rel(15), lOk, ...rel(16), rOk, ...rel(13), ...rel(14), ...rel(11), ...rel(12)].join(','));
+  const seen2 = (a, b) => Math.min(img[a].visibility ?? 1, img[b].visibility ?? 1) > 0.5 ? 1 : 0;
+  const eOk = seen2(7, 8), hOk = seen2(23, 24);   // ears (head direction) + hips (lean) for Monke Body
+  const nums = [...rel(15), lOk, ...rel(16), rOk, ...rel(13), ...rel(14), ...rel(11), ...rel(12),
+                ...rel(7), ...rel(8), eOk, ...rel(23), ...rel(24), hOk].join(',');
+  conn.send(nums);
 }
 </script>
 </body>
