@@ -2,60 +2,108 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
 <title>.</title>
 <style>
-  body { margin: 0; background: #000; color: #ddd; font-family: sans-serif; text-align: center; padding: 12px; }
-  #status { font-size: 20px; margin: 12px 0; min-height: 26px; }
-  .ok { color: #7eb460; } .bad { color: #d64040; }
-  input { font: inherit; font-size: 28px; width: 8em; text-align: center; text-transform: uppercase; letter-spacing: 4px;
-          background: #111; color: #fff; border: 2px solid #444; border-radius: 6px; padding: 6px; }
-  button { font: inherit; font-size: 20px; padding: 12px 22px; margin: 6px; background: #7eb460; color: #000; border: 0; border-radius: 6px; }
-  button.grey { background: #444; color: #ddd; }
-  #wrap { position: relative; width: 100%; max-width: 480px; margin: 10px auto; }
-  video, canvas { width: 100%; border-radius: 6px; display: block; }
-  canvas { position: absolute; left: 0; top: 0; height: 100%; }
+  @font-face { font-family: 'G'; src: url('g.woff2') format('woff2'); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #151515; font-family: 'G', 'Comic Sans MS', sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; padding: 10px; }
+
+  /* the menu board */
+  .board { background: #000; width: min(100%, 52vh); aspect-ratio: 0.52; display: flex; flex-direction: column;
+           align-items: center; padding: 5% 0 4%; box-shadow: 0 0 0 2px #222; }
+  .title { width: 82%; margin-bottom: 6%; }
+  .title img { width: 100%; display: block; }
+  .page { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3.2%; }
+  .btn { width: 75%; height: 9.5%; min-height: 44px; border: 0; padding: 0 4px; font: inherit; font-size: clamp(18px, 5.5vw, 30px);
+         color: #000; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1; cursor: pointer; }
+  .on { background: #7EB460; } .off { background: #D64040; }
+  input.btn { text-transform: uppercase; letter-spacing: 6px; outline: none; }
+  input.btn::placeholder { color: #000; opacity: 0.55; letter-spacing: 1px; text-transform: none; }
+  .note { width: 80%; color: #9c9c9c; text-align: center; font-size: clamp(14px, 4vw, 19px); margin-top: 2%; min-height: 3em; }
+  .bottom { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 5%; margin-top: 3%; }
+  .bottom .btn { width: 30%; height: auto; min-height: 40px; font-size: clamp(16px, 4.5vw, 24px); letter-spacing: -1px; }
+  .bottom span { color: #9c9c9c; font-size: clamp(18px, 5vw, 28px); }
+  #camBox { position: relative; width: 86%; margin-top: 2%; }
+  #camBox video, #camBox canvas { width: 100%; display: block; }
+  #camBox canvas { position: absolute; left: 0; top: 0; height: 100%; }
   .mirror { transform: scaleX(-1); }
-  p { color: #888; font-size: 14px; max-width: 480px; margin: 8px auto; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div id="setup">
-  <p>Type the code shown on your PC.</p>
-  <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE">
-  <br><button id="go">Connect</button>
+<div class="board">
+  <div class="title"><img src="t.png" alt=""></div>
+
+  <div class="page" id="p1">
+    <input class="btn off" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type PC code">
+    <button class="btn off" id="go">Connect</button>
+    <button class="btn on" id="flip">Camera: Front</button>
+    <div class="btn off" id="track">Not tracking</div>
+    <div class="btn off" id="awake">Screen sleep: on</div>
+    <div class="note" id="note">Type the code from your PC, then press Connect.</div>
+  </div>
+
+  <div class="page" id="p2" hidden>
+    <div id="camBox"><video id="cam" autoplay playsinline muted></video><canvas id="draw"></canvas></div>
+    <div class="note">Stand back so it sees your shoulders and both hands. Video stays on this phone.</div>
+  </div>
+
+  <div class="bottom">
+    <button class="btn off" id="prev">&lt;&lt;&lt;&lt;</button>
+    <span id="pageName">Pages</span>
+    <button class="btn off" id="next">&gt;&gt;&gt;&gt;</button>
+  </div>
 </div>
-<div id="status"></div>
-<div id="controls" style="display:none">
-  <button id="flip" class="grey">Switch camera</button>
-</div>
-<div id="wrap" style="display:none"><video id="cam" autoplay playsinline muted></video><canvas id="draw"></canvas></div>
-<p>Your video stays on this phone. Only arm positions are sent to your PC. Keep this page open.</p>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"
         integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
-<script type="module">
-import { PoseLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
-
+<script>
 const $ = id => document.getElementById(id);
-const status = $('status'), video = $('cam'), canvas = $('draw'), ctx = canvas.getContext('2d');
-function say(text, good) { status.textContent = text; status.className = good ? 'ok' : 'bad'; }
+const video = $('cam'), canvas = $('draw'), ctx = canvas.getContext('2d');
 
-// the code can come from the QR link (after the #, never sent to any server)
+// ---- menu-style buttons: green = on/good, red = off/not yet ----
+function setBtn(id, on, text) { const b = $(id); b.className = 'btn ' + (on ? 'on' : 'off'); if (text != null) b.textContent = text; }
+function note(text) { $('note').textContent = text; }
+
+let page = 1;
+function showPage(n) {
+  page = n;
+  $('p1').hidden = n !== 1; $('p2').hidden = n !== 2;
+  setBtn('prev', n === 1); setBtn('next', n === 2);
+  $('pageName').textContent = n === 1 ? 'Pages' : 'Camera';
+}
+$('prev').onclick = () => showPage(1);
+$('next').onclick = () => showPage(2);
+showPage(1);
+
+// ---- the code (can come from the QR link, after the # - never sent to any server) ----
 const fromLink = location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, '');
 if (fromLink.length === 6) $('code').value = fromLink;
 history.replaceState(null, '', location.pathname);
+function codeChanged() {
+  const c = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  $('code').value = c;
+  $('code').className = 'btn ' + (c.length === 6 ? 'on' : 'off');
+}
+$('code').oninput = codeChanged;
+codeChanged();
 
-let conn = null, pose = null, facing = 'user', stream = null, lastVideoTime = -1, lastSend = 0, wakeLock = null;
+let conn = null, pose = null, facing = 'user', stream = null, lastVideoTime = -1, lastSend = 0, started = false;
 
 $('go').onclick = async () => {
-  const code = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 6) { say('The code has 6 letters/numbers', false); return; }
-  $('setup').style.display = 'none';
+  if (started) return;
+  const code = $('code').value;
+  if (code.length !== 6) { note('The code has 6 letters/numbers - look at your PC screen.'); return; }
+  started = true;
+  $('code').readOnly = true;
+  setBtn('go', false, 'Loading...');
   try {
-    say('Loading the tracker...', true);
+    const { PoseLandmarker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
     const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
     pose = await PoseLandmarker.createFromOptions(vision, {
       baseOptions: {
@@ -66,13 +114,13 @@ $('go').onclick = async () => {
       numPoses: 1
     });
     await startCamera();
-    $('wrap').style.display = ''; $('controls').style.display = '';
     keepAwake();
     connect(code);
     requestAnimationFrame(loop);
   } catch (e) {
-    say('Could not start: ' + e.message, false);
-    $('setup').style.display = '';
+    started = false; $('code').readOnly = false;
+    setBtn('go', false, 'Connect');
+    note('Could not start: ' + e.message);
   }
 };
 
@@ -88,37 +136,47 @@ async function startCamera() {
 
 $('flip').onclick = async () => {
   facing = facing === 'user' ? 'environment' : 'user';
-  try { await startCamera(); } catch (e) { say('Could not switch camera: ' + e.message, false); }
+  setBtn('flip', true, facing === 'user' ? 'Camera: Front' : 'Camera: Back');
+  if (stream) { try { await startCamera(); } catch (e) { note('Could not switch camera: ' + e.message); } }
 };
 
 // stop the phone screen going to sleep (that would stop tracking)
 async function keepAwake() {
-  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { }
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    setBtn('awake', true, 'Screen stays on');
+    lock.addEventListener('release', () => setBtn('awake', false, 'Screen sleep: on'));
+  } catch (e) { setBtn('awake', false, 'Screen sleep: on'); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) keepAwake(); });
 
-// talk straight to the PC page (the matchmaker only helps them find each other)
+// ---- talk straight to the PC page (the matchmaker only helps them find each other) ----
 function connect(code) {
-  say('Finding your PC...', true);
+  setBtn('go', false, 'Finding PC...');
   const peer = new Peer();
+  let opened = false, busy = false;
+  // no answer in 12 seconds = wrong code (or the PC page is closed)
+  setTimeout(() => { if (!opened) { setBtn('go', false, 'Not found'); note('No PC with that code - check the code on your PC, then reload this page.'); } }, 12000);
   peer.on('open', () => {
     conn = peer.connect('hx7q-' + code.toLowerCase(), { serialization: 'raw' });
-    conn.on('open', () => say('Connected to your PC', true));
+    conn.on('open', () => { opened = true; setBtn('go', true, 'Connected'); note('Connected! Now turn on Ghost Arms or Control Monke in the menu.'); });
     conn.on('data', t => {
-      if (t === 'ok') say('Connected - your arms are being tracked', true);
-      else if (t === 'off') say('Connected - now turn on Ghost Arms or Control Monke', true);
-      else if (t === 'game') say('Connected, but Gorilla Tag isn\'t answering', false);
-      else if (t === 'busy') say('That PC already has a phone connected', false);
+      if (t === 'ok') note('All good - your arms are being tracked.');
+      else if (t === 'off') note('Connected - now turn on Ghost Arms or Control Monke in the menu.');
+      else if (t === 'game') note('Connected, but Gorilla Tag isn\'t answering.');
+      else if (t === 'busy') { busy = true; setBtn('go', false, 'PC busy'); note('That PC already has a phone connected.'); }
     });
-    conn.on('close', () => { conn = null; say('PC disconnected - reload this page to reconnect', false); });
+    conn.on('close', () => { conn = null; if (busy) return; setBtn('go', false, 'Disconnected'); note('PC disconnected - reload this page to reconnect.'); });
   });
   peer.on('error', e => {
-    if (e.type === 'peer-unavailable') say('No PC with that code - check the code on your PC and reload', false);
-    else say('Connection problem: ' + e.type, false);
+    setBtn('go', false, 'Not found');
+    if (e.type === 'peer-unavailable') note('No PC with that code - check the code on your PC, then reload this page.');
+    else note('Connection problem (' + e.type + ') - reload this page.');
   });
 }
 
 const JOINTS = [[11,13],[13,15],[12,14],[14,16],[11,12]];
+let seen = null;
 
 function loop() {
   requestAnimationFrame(loop);
@@ -130,9 +188,11 @@ function loop() {
   ctx.clearRect(0, 0, W, H);
   const img = result.landmarks && result.landmarks[0];
   const world = result.worldLandmarks && result.worldLandmarks[0];
-  if (!img || !world) return;
+  const ok = !!(img && world);
+  if (ok !== seen) { seen = ok; setBtn('track', ok, ok ? 'Tracking you' : 'Can\'t see you'); }
+  if (!ok) return;
 
-  ctx.strokeStyle = '#7eb460'; ctx.lineWidth = 6;
+  ctx.strokeStyle = '#7EB460'; ctx.lineWidth = 6;
   for (const [a, b] of JOINTS) {
     ctx.beginPath(); ctx.moveTo(img[a].x * W, img[a].y * H); ctx.lineTo(img[b].x * W, img[b].y * H); ctx.stroke();
   }
