@@ -1,6 +1,6 @@
 // Lets the page install as an app. Always tries the internet first so you get the
 // newest version; only uses the saved copy if you're offline.
-const CACHE = 'hx-v1';
+const CACHE = 'hx-v2';
 const FILES = ['./', './index.html', './t.png', './g.woff2', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
